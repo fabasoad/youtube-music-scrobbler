@@ -56,7 +56,7 @@ repos:
         stages: ["pre-commit"]
   # Markdown
   - repo: https://github.com/igorshubovych/markdownlint-cli
-    rev: v0.50.0
+    rev: v0.50.1
     hooks:
       - id: markdownlint-fix
         stages: ["pre-commit"]
