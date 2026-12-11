@@ -7,8 +7,27 @@ from scrobble.types import YouTubeMusicTrack
 from scrobble.yt_music.youtube_music_client import YouTubeMusicClient
 
 
-class HistoryOrderError(Exception):
-  pass
+def _unmoved_indices(positions: list[int | None]) -> set[int]:
+  """Indices of the longest subsequence of tracks whose snapshot positions are strictly increasing."""
+  n: int = len(positions)
+  length: list[int] = [0] * n
+  parent: list[int] = [-1] * n
+  for i in range(n):
+    pos_i: int | None = positions[i]
+    if pos_i is None:
+      continue
+    length[i] = 1
+    for j in range(i):
+      pos_j: int | None = positions[j]
+      if pos_j is not None and pos_j < pos_i and length[j] + 1 > length[i]:
+        length[i] = length[j] + 1
+        parent[i] = j
+  kept: set[int] = set()
+  best: int = max(range(n), key=lambda k: length[k], default=-1)
+  while best >= 0 and length[best] > 0:
+    kept.add(best)
+    best = parent[best]
+  return kept
 
 
 def _diff(current: list[YouTubeMusicTrack], previous_ids: list[str]) -> list[YouTubeMusicTrack]:
@@ -16,26 +35,11 @@ def _diff(current: list[YouTubeMusicTrack], previous_ids: list[str]) -> list[You
     return []
 
   prev_pos: dict[str, int] = {vid: i for i, vid in enumerate(previous_ids)}
-  sentinel: int = len(current) + 1
-  new_plays: list[YouTubeMusicTrack] = []
-  last_kept_pos: int = -1
-  first_kept_idx: int | None = None
-  for i, track in enumerate(current):
-    pos: int = prev_pos.get(track.video_id, sentinel)
-    if pos > i:
-      # A replayed track (present in the snapshot) can only have moved to the top of the list, i.e. above
-      # every track that did not move up.
-      if pos != sentinel and first_kept_idx is not None:
-        raise HistoryOrderError(f"Replayed track {track.video_id!r} found below an unmoved track.")
-      new_plays.append(track)
-    else:
-      # Tracks that did not move up must keep the relative order they had in the snapshot.
-      if pos < last_kept_pos:
-        raise HistoryOrderError("Unchanged tracks changed their relative order.")
-      last_kept_pos = pos
-      if first_kept_idx is None:
-        first_kept_idx = i
-  return list(reversed(new_plays))
+  # Tracks that were not replayed keep their relative order from the snapshot (they only shift down as new
+  # plays are added above them), so they form the longest increasing run of snapshot positions. Everything
+  # else is a new play or a replay that moved up.
+  kept: set[int] = _unmoved_indices([prev_pos.get(t.video_id) for t in current])
+  return [t for i, t in reversed(list(enumerate(current))) if i not in kept]
 
 
 def main() -> None:
@@ -48,12 +52,7 @@ def main() -> None:
     yt_client = YouTubeMusicClient()
     current: list[YouTubeMusicTrack] = yt_client.fetch_history()
     previous_ids: list[str] = db.get_history_snapshot()
-    try:
-      new_tracks: list[YouTubeMusicTrack] = _diff(current, previous_ids)
-    except HistoryOrderError:
-      logger.error("Previous snapshot: {}", previous_ids)
-      logger.error("Current history: {}", [t.video_id for t in current])
-      raise
+    new_tracks: list[YouTubeMusicTrack] = _diff(current, previous_ids)
 
     if new_tracks:
       db.insert_plays(new_tracks)
