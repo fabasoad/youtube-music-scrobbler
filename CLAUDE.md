@@ -51,7 +51,7 @@ All source lives in `src/scrobble/`:
 
 ### Fetch diffing
 
-`_diff()` in `fetch.py` detects new plays by comparing the current YT Music history against the previous fetch's ordered snapshot (stored in `history_snapshot`). A track at position `i` in the current list is treated as a new play if its position in the previous snapshot was absent or greater than `i` (i.e., the track moved up or appeared). This catches re-plays of previously-captured `video_id`s, which the YT Music history endpoint can't surface directly (history is deduplicated by track, no timestamps). After the diff, the current ordering is persisted as the new snapshot.
+`_diff()` in `fetch.py` detects new plays by comparing the current YT Music history against the previous fetch's ordered snapshot (stored in `history_snapshot`). Tracks that were not replayed keep their relative snapshot order, so the longest increasing run of snapshot positions in the current list is treated as unchanged; every other track (absent from the snapshot, or moved up) is a new play. This catches re-plays of previously-captured `video_id`s, which the YT Music history endpoint can't surface directly (history is deduplicated by track, no timestamps). After the diff, the current ordering is persisted as the new snapshot.
 
 Known limitations:
 - If the user plays the same track N times in a row between fetches, it counts as 1 new play (position-based detection has no visibility into play count).

@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from scrobble.fetch import HistoryOrderError, _diff, main
+from scrobble.fetch import _diff, main
 from scrobble.types import YouTubeMusicTrack
 
 
@@ -92,18 +92,19 @@ class TestDiff:
     assert len(result) == 1
     assert result[0].video_id == "vNEW"
 
-  def test_reordered_history_raises(self) -> None:
-    # history returned in a different order must not be mistaken for new plays
-    previous = ["v1", "v2", "v3", "v4", "v5"]
-    current = [_make_track(v) for v in ["v5", "v4", "v3", "v2", "v1"]]
-    with pytest.raises(HistoryOrderError):
-      _diff(current, previous)
-
-  def test_replay_below_unmoved_track_raises(self) -> None:
+  def test_replay_followed_by_new_plays_is_detected(self) -> None:
+    # v3 replayed, then NEW played on top: v3 sits below NEW but above untouched v1, v2
     previous = ["v1", "v2", "v3", "v4"]
-    current = [_make_track(v) for v in ["v1", "v3", "v2", "v4"]]
-    with pytest.raises(HistoryOrderError):
-      _diff(current, previous)
+    current = [_make_track(v) for v in ["NEW", "v3", "v1", "v2", "v4"]]
+    result = _diff(current, previous)
+    assert [t.video_id for t in result] == ["v3", "NEW"]
+
+  def test_replay_pushed_down_by_new_plays_is_detected(self) -> None:
+    # v4 (prev pos 3) replayed, then 3 new plays pushed it to index 3 — not above its old position
+    previous = ["v1", "v2", "v3", "v4", "v5"]
+    current = [_make_track(v) for v in ["N3", "N2", "N1", "v4", "v1", "v2", "v3", "v5"]]
+    result = _diff(current, previous)
+    assert [t.video_id for t in result] == ["v4", "N1", "N2", "N3"]
 
 
 def _make_db(previous_ids: list[str] | None = None) -> MagicMock:
