@@ -30,7 +30,7 @@ repos:
     hooks:
       - id: gitleaks
   - repo: https://github.com/fabasoad/pre-commit-grype
-    rev: v0.7.0
+    rev: v0.7.1
     hooks:
       - id: grype-dir
         args:
@@ -38,7 +38,7 @@ repos:
           - --hook-args=--log-level debug
         stages: ["pre-push"]
   - repo: https://github.com/google/osv-scanner
-    rev: v2.7.1
+    rev: v2.8.0
     hooks:
       - id: osv-scanner
         args:
@@ -47,7 +47,7 @@ repos:
         stages: ["pre-push"]
   # Python
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.6
+    rev: v0.17.7
     hooks:
       - id: ruff-check
         args: ["--fix"]
