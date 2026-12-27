@@ -37,7 +37,7 @@ jobs:
         run: make install
 
       - name: Write browser.json from secret
-        uses: pyTooling/Actions/with-post-step@ee3dee5b6bf7866370cc452b54353c6734e677fe # v9.4.1
+        uses: pyTooling/Actions/with-post-step@2a0ab37e97feeb06d545da58111dfbaf54e2ea13 # v9.5.0
         env:
           YTM_BROWSER: "${{ secrets.YTM_BROWSER }}"
         with:
