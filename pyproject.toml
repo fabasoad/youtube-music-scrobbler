@@ -6,9 +6,9 @@ requires-python = ">=3.15"
 dependencies = [
   "pylast==7.3.0",
   "liblistenbrainz>=0.7.0",
-  "ytmusicapi==1.12.4",
+  "ytmusicapi==1.12.5",
   "loguru>=0.7.3",
-  "psycopg[binary]>=3.3.10",
+  "psycopg[binary]>=3.3.11",
 ]
 
 [project.scripts]
